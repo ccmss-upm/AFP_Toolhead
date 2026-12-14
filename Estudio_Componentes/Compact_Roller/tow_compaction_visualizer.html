@@ -1,0 +1,331 @@
+<title>Presión de compactación del tow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: panel de entradas a la izquierda, resultados y mapas a la derecha; una columna en móvil */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --fg:#17202b; --muted:#5b6775; --line:#d8dee5;
+  --accent:#1f6f8b; --warn:#a45a00; --ok:#2b7a4b;
+  --f-ui:"Archivo",system-ui,sans-serif; --f-num:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11161c; --panel:#18202a; --fg:#e4e9ef; --muted:#93a1b0; --line:#2a3542;
+  --accent:#5fb4d3; --warn:#e3a14d; --ok:#6cc392; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161c; --panel:#18202a; --fg:#e4e9ef; --muted:#93a1b0; --line:#2a3542;
+  --accent:#5fb4d3; --warn:#e3a14d; --ok:#6cc392; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:14px;padding:16px;padding-block:20px}
+h1{font-size:1.35rem;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 18px;max-width:70ch}
+.wrap{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:18px;max-width:1280px;margin:0 auto}
+@media (max-width:820px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+fieldset{border:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+legend{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:700;margin-bottom:6px}
+.row{display:grid;grid-template-columns:1fr 96px;align-items:center;gap:8px}
+.row label{color:var(--fg)}
+.row label small{color:var(--muted);font-family:var(--f-num);font-size:.75rem}
+input,select{font:inherit;font-family:var(--f-num);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:5px 6px;width:100%;box-sizing:border-box}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.right{display:grid;gap:18px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.kpi .l{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi .v{font-family:var(--f-num);font-size:1.15rem;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi.main{border-color:var(--accent)}
+.kpi.main .v{color:var(--accent)}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.75rem;font-weight:600;border:1px solid currentColor}
+.pill.w{color:var(--warn)} .pill.o{color:var(--ok)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td{padding:4px 6px;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;font-family:var(--f-num)}
+canvas{width:100%;display:block}
+.status{font-size:.8rem;color:var(--muted);min-height:1.2em}
+h2{font-size:.95rem;margin:0 0 8px}
+.note{font-size:.8rem;color:var(--muted);max-width:75ch;line-height:1.45}
+</style>
+
+<h1>Presión de compactación del tow</h1>
+<p class="sub">Pistón neumático → rodillo de aluminio con capa de goma → tow de prepreg sobre utillaje rígido. Resuelve la presión de contacto 2D incluyendo el flujo lateral de la goma y la carga que se lleva el utillaje cuando el rodillo es más ancho que el tow.</p>
+
+<div class="wrap">
+<form class="card" id="f" onsubmit="return false">
+  <fieldset><legend>Cilindro · SMC CXSM20-10</legend>
+    <div class="row"><label for="ps">Presión de alimentación <small>bar</small></label><input id="ps" type="number" step="0.1" min="0.5" max="7" value="5"></div>
+    <div class="row"><label for="Dp">Diámetro émbolo <small>mm</small></label><input id="Dp" type="number" step="1" value="20"></div>
+    <div class="row"><label for="nC">Nº de émbolos <small>CXSM: 2</small></label><input id="nC" type="number" step="1" min="1" value="2"></div>
+    <div class="row"><label for="Ff">Rozamiento <small>N</small></label><input id="Ff" type="number" step="1" value="10"></div>
+    <div class="row"><label for="th">Ángulo con la normal <small>°</small></label><input id="th" type="number" step="1" value="0"></div>
+    <div class="row"><label for="lev">Relación de palanca <small>L1/L2</small></label><input id="lev" type="number" step="0.05" value="1"></div>
+  </fieldset>
+  <fieldset><legend>Rodillo y goma</legend>
+    <div class="row"><label for="R">Radio exterior <small>mm</small></label><input id="R" type="number" step="0.5" value="25"></div>
+    <div class="row"><label for="t">Espesor de goma <small>mm</small></label><input id="t" type="number" step="0.5" value="5"></div>
+    <div class="row"><label for="W">Ancho del rodillo <small>mm</small></label><input id="W" type="number" step="1" value="30"></div>
+    <div class="row"><label for="shore">Dureza <small>Shore A</small></label><input id="shore" type="number" step="1" value="60"></div>
+    <div class="row"><label for="Eov">E manual <small>MPa, 0 = Shore</small></label><input id="Eov" type="number" step="0.1" value="0"></div>
+    <div class="row"><label for="model">Modelo de goma</label><select id="model">
+      <option value="inc">Incompresible (Poisson 2D)</option>
+      <option value="wink">Winkler (compresible)</option></select></div>
+    <div class="row"><label for="face">Cara exterior</label><select id="face">
+      <option value="12">Sin deslizamiento</option>
+      <option value="3">Deslizante</option></select></div>
+    <div class="row"><label for="nu">ν (solo Winkler)</label><input id="nu" type="number" step="0.05" value="0.3"></div>
+  </fieldset>
+  <fieldset><legend>Tow</legend>
+    <div class="row"><label for="w">Ancho del tow <small>mm</small></label><input id="w" type="number" step="0.05" value="6.35"></div>
+    <div class="row"><label for="ht">Espesor del tow <small>mm</small></label><input id="ht" type="number" step="0.01" value="0.18"></div>
+    <div class="row"><label for="case">Caso</label><select id="case">
+      <option value="iso">Tow aislado</option>
+      <option value="adj">Tows depositados a la izquierda</option></select></div>
+    <div class="row"><label for="nL">Tows a la izquierda <small>0 = hasta el borde</small></label><input id="nL" type="number" step="1" min="0" value="0"></div>
+    <div class="row"><label for="gap">Hueco entre tows <small>mm</small></label><input id="gap" type="number" step="0.05" min="0" value="0"></div>
+  </fieldset>
+  <fieldset><legend>Malla</legend>
+    <div class="row"><label for="nx">Nodos en x</label><input id="nx" type="number" step="10" value="121"></div>
+    <div class="row"><label for="ny">Nodos en y (ancho completo)</label><input id="ny" type="number" step="10" value="161"></div>
+  </fieldset>
+  <div class="status" id="status"></div>
+</form>
+
+<div class="right">
+  <section class="card">
+    <div class="kpis" id="kpis"></div>
+  </section>
+  <section class="card">
+    <h2>Mapa de presión p(x, y)</h2>
+    <canvas id="map" height="320"></canvas>
+  </section>
+  <section class="card">
+    <h2>Perfiles</h2>
+    <canvas id="prof" height="280"></canvas>
+  </section>
+  <section class="card">
+    <h2>Detalle</h2>
+    <table id="tab"></table>
+    <p class="note" style="margin-top:10px">Modelo incompresible: ∇²p = −(c·G/t³)·h(x,y), p ≥ 0 (problema de obstáculo, SOR proyectado), con h = δ − x²/2R − h<sub>t</sub>·[|y| &gt; w/2]. Contorno p = 0 en los bordes libres del rodillo (|y| = W/2). Con tows depositados a la izquierda, estos se tratan como superficie rígida a la misma altura que el tow nuevo (h = δ − x²/2R sobre ellos) y el rodillo no bascula: la excentricidad y<sub>c</sub> indica el momento que tendría que absorber su soporte. c = 12 con ambas caras adheridas, 3 con la exterior deslizante. Winkler: p = (E<sub>ef</sub>/t)·max(h, 0), E<sub>ef</sub> = E/(1−ν²). δ se ajusta por bisección hasta que ∫p dA = F<sub>n</sub>. E desde Shore A con la correlación de Gent. Hipótesis: goma lineal (δ ≪ t), tow y utillaje rígidos, transición en el escalón del tow resuelta por el propio modelo.</p>
+  </section>
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+// Unidad de presión mostrada para la presión de contacto (el solver trabaja en MPa)
+const P_UNIT="bar", P_FACTOR=10; // MPa -> bar
+const ids=["ps","Dp","Ff","nC","th","lev","R","t","W","shore","Eov","model","face","nu","w","ht","case","nL","gap","nx","ny"];
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function inputs(){const o={};ids.forEach(k=>{const e=$(k);o[k]=e.tagName==="SELECT"?e.value:parseFloat(e.value)});return o}
+function shoreToE(S){return 0.0981*(56+7.62336*S)/(0.137505*(254-2.54*S))}
+
+// ---------- solver ----------
+function gridFor(P,delta,nx,ny){
+  const reach=P.model==="inc"?Math.sqrt(6*P.R*delta):Math.sqrt(2*P.R*delta);
+  const Lx=Math.max(1.25*reach,0.5);
+  return {nx,ny,Lx,dx:2*Lx/(nx-1),dy:P.W/(ny-1)};
+}
+// Tows presentes: [ymin, ymax, índice]. Índice 0 = tow que se deposita; ≥1 = ya depositados (izquierda)
+function towList(P){
+  const L=[[-P.w/2,P.w/2,0]];
+  if(P.case==="adj"){
+    const pitch=P.w+P.gap; const nMax=P.nL>0?P.nL:Math.ceil(P.W/2/pitch)+1;
+    for(let k=1;k<=nMax;k++){const c=-k*pitch; if(c+P.w/2<-P.W/2)break; L.push([c-P.w/2,c+P.w/2,k]);}
+  }
+  return L;
+}
+// zona bajo y: -1 utillaje, 0 tow nuevo, 1 tows depositados
+function zoneAt(P,y){for(const t of P.tows)if(y>=t[0]-1e-12&&y<=t[1]+1e-12)return t[2]===0?0:1; return -1}
+function gap(P,G,i,j,delta){
+  const x=-G.Lx+i*G.dx, y=-P.W/2+j*G.dy;
+  return delta-x*x/(2*P.R)-(zoneAt(P,y)===-1?P.ht:0);
+}
+function solveAt(P,delta,nx,ny){
+  const G=gridFor(P,delta,nx,ny); const N=nx*ny; const p=new Float64Array(N);
+  if(P.model==="wink"){
+    const k=P.E/(1-P.nu*P.nu)/P.t;
+    for(let j=1;j<ny-1;j++)for(let i=0;i<nx;i++)p[j*nx+i]=k*Math.max(gap(P,G,i,j,delta),0);
+  }else{
+    const c=P.face*P.Gm/Math.pow(P.t,3);
+    const ax=1/(G.dx*G.dx), ay=1/(G.dy*G.dy), dg=2*ax+2*ay;
+    const src=new Float64Array(N);
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)src[j*nx+i]=c*gap(P,G,i,j,delta);
+    const om=2/(1+Math.sin(Math.PI/Math.max(nx,ny)));
+    let scale=1e-12;
+    for(let it=0;it<6000;it++){
+      let mc=0;
+      for(let j=1;j<ny-1;j++){
+        const r=j*nx, rN=(j+1)*nx, rS=(j-1)*nx; // bordes libres del rodillo: p=0
+        for(let i=1;i<nx-1;i++){
+          const k=r+i;
+          const pn=((p[k-1]+p[k+1])*ax+(p[rN+i]+p[rS+i])*ay+src[k])/dg;
+          let v=p[k]+om*(pn-p[k]); if(v<0)v=0;
+          const d=Math.abs(v-p[k]); if(d>mc)mc=d; p[k]=v; if(v>scale)scale=v;
+        }
+      }
+      if(mc<1e-7*scale&&it>20)break;
+    }
+  }
+  // integrales por zona
+  let F=0,Ft=0,Fl=0,Atow=0,ptmax=0,My=0,MyT=0;
+  for(let j=0;j<ny;j++){
+    const wy=(j===0||j===ny-1?0.5:1)*G.dy; const y=-P.W/2+j*G.dy; const z=zoneAt(P,y);
+    for(let i=0;i<nx;i++){
+      const wx=(i===0||i===nx-1?0.5:1)*G.dx; const v=p[j*nx+i]*wx*wy;
+      F+=v; My+=v*y;
+      if(z===0){Ft+=v; MyT+=v*y; if(p[j*nx+i]>0)Atow+=wx*wy; if(p[j*nx+i]>ptmax)ptmax=p[j*nx+i];}
+      else if(z===1)Fl+=v;
+    }
+  }
+  return {p,G,F,Ft,Fl,Atow,ptmax,delta,yc:F>0?My/F:0,ycT:Ft>0?MyT/Ft:0};
+}
+function solve(P){
+  const target=P.Fn; if(!(target>0))return null;
+  const cx=Math.max(41,Math.round(P.nx/2)|1), cy=Math.max(25,Math.round(P.ny/2));
+  let lo=0, hi=Math.max(0.01*P.t,1e-3), s;
+  for(let k=0;k<40;k++){s=solveAt(P,hi,cx,cy); if(s.F>=target)break; lo=hi; hi*=2;}
+  for(let k=0;k<22;k++){const m=0.5*(lo+hi); s=solveAt(P,m,cx,cy); if(s.F<target)lo=m; else hi=m;}
+  // refinamiento en malla fina (secante)
+  let d0=0.5*(lo+hi), s0=solveAt(P,d0,P.nx,P.ny), d1=d0*1.02, s1=solveAt(P,d1,P.nx,P.ny);
+  for(let k=0;k<6;k++){
+    if(Math.abs(s1.F-target)<1e-4*target)break;
+    const d2=d1+(target-s1.F)*(d1-d0)/((s1.F-s0.F)||1e-12);
+    d0=d1;s0=s1;d1=Math.max(d2,1e-9);s1=solveAt(P,d1,P.nx,P.ny);
+  }
+  return s1;
+}
+
+// ---------- dibujo ----------
+function ramp(t){ // escala secuencial azul→amarillo
+  const st=[[13,8,135],[84,2,163],[139,10,165],[185,50,137],[219,92,104],[244,136,73],[254,188,43],[240,249,33]];
+  t=Math.min(Math.max(t,0),1)*(st.length-1); const i=Math.min(Math.floor(t),st.length-2), f=t-i;
+  return st[i].map((a,k)=>Math.round(a+(st[i+1][k]-a)*f));
+}
+function setupCanvas(cv){const dpr=window.devicePixelRatio||1; const w=cv.clientWidth, h=+cv.getAttribute("height");
+  cv.width=w*dpr; cv.height=h*dpr; cv.style.height=h+"px"; const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); return {g,w,h}}
+function nice(v){const e=Math.pow(10,Math.floor(Math.log10(v))); const m=v/e; return (m<=1?1:m<=2?2:m<=5?5:10)*e}
+function ticks(a,b,n){const s=nice((b-a)/n); const out=[]; for(let v=Math.ceil(a/s)*s;v<=b+1e-9;v+=s)out.push(+v.toFixed(10)); return out}
+
+function drawMap(S,P){
+  const {g,w,h}=setupCanvas($("map")); const fg=css("--fg"), mu=css("--muted"), ln=css("--line");
+  g.clearRect(0,0,w,h); g.font="11px JetBrains Mono, monospace";
+  const L=48,Rm=70,T=10,B=34, pw=w-L-Rm, ph=h-T-B;
+  const {nx,ny,Lx,dx,dy}=S.G; const Wh=P.W/2;
+  let pm=0; for(const v of S.p)if(v>pm)pm=v; pm=pm||1;
+  const img=g.createImageData(Math.max(1,Math.floor(pw)),Math.max(1,Math.floor(ph)));
+  for(let py=0;py<img.height;py++){
+    const y=Wh-(py+0.5)/img.height*2*Wh; const fj=(y+Wh)/dy; const j=Math.min(Math.floor(fj),ny-2), tj=fj-j;
+    for(let px=0;px<img.width;px++){
+      const x=-Lx+(px+0.5)/img.width*2*Lx; const fi=(x+Lx)/dx; const i=Math.min(Math.floor(fi),nx-2), ti=fi-i;
+      const v=(S.p[j*nx+i]*(1-ti)+S.p[j*nx+i+1]*ti)*(1-tj)+(S.p[(j+1)*nx+i]*(1-ti)+S.p[(j+1)*nx+i+1]*ti)*tj;
+      const o=(py*img.width+px)*4;
+      if(v<=0){img.data[o+3]=0;continue}
+      const c=ramp(v/pm); img.data[o]=c[0];img.data[o+1]=c[1];img.data[o+2]=c[2];img.data[o+3]=255;
+    }
+  }
+  g.strokeStyle=ln; g.strokeRect(L,T,pw,ph);
+  g.putImageData(img,L*(window.devicePixelRatio||1),T*(window.devicePixelRatio||1)); // putImageData ignora transform
+  // putImageData no escala con dpr: redibujar vía canvas temporal
+  const tmp=document.createElement("canvas"); tmp.width=img.width; tmp.height=img.height; tmp.getContext("2d").putImageData(img,0,0);
+  g.clearRect(0,0,w,h); g.fillStyle=css("--bg"); g.fillRect(L,T,pw,ph); g.drawImage(tmp,L,T,pw,ph);
+  g.strokeStyle=ln; g.strokeRect(L,T,pw,ph);
+  // contornos de los tows (continuo: tow nuevo; discontinuo: depositados)
+  const yT=v=>T+(Wh-v)/(2*Wh)*ph; g.strokeStyle=fg; g.lineWidth=1;
+  P.tows.forEach(tw=>{
+    g.setLineDash(tw[2]===0?[]:[4,3]);
+    [tw[0],tw[1]].forEach(e=>{if(e>-Wh&&e<Wh){g.beginPath(); g.moveTo(L,yT(e)); g.lineTo(L+pw,yT(e)); g.stroke()}});
+  }); g.setLineDash([]);
+  g.fillStyle=mu; g.textAlign="center";
+  ticks(-Lx,Lx,6).forEach(v=>{const X=L+(v+Lx)/(2*Lx)*pw; g.fillText(v.toFixed(Math.abs(v)<10&&v%1?1:0),X,T+ph+14)});
+  g.fillText("x  [mm]  (dirección de avance)",L+pw/2,h-4);
+  g.textAlign="right"; ticks(-Wh,Wh,5).forEach(v=>g.fillText(v.toFixed(v%1?1:0),L-6,yT(v)+4));
+  g.save(); g.translate(12,T+ph/2); g.rotate(-Math.PI/2); g.textAlign="center"; g.fillText("y  [mm]",0,0); g.restore();
+  g.textAlign="left"; g.fillStyle=fg; g.fillText("tow nuevo",L+4,yT(P.w/2)+13);
+  if(P.case==="adj"){g.fillText("depositados ↓",L+4,yT(-P.w/2)+13); g.fillText("utillaje ↑",L+4,yT(P.w/2)-5);}
+  // barra de color
+  const bx=L+pw+16, bw=12; for(let k=0;k<ph;k++){const c=ramp(1-k/ph); g.fillStyle=`rgb(${c})`; g.fillRect(bx,T+k,bw,1)}
+  g.strokeStyle=ln; g.strokeRect(bx,T,bw,ph); g.fillStyle=mu; g.textAlign="left";
+  const pmU=pm*P_FACTOR; ticks(0,pmU,4).forEach(v=>g.fillText(v.toFixed(pmU<1?2:1),bx+bw+4,T+(1-v/pmU)*ph+4));
+  g.fillText(P_UNIT,bx-2,T+ph+14);
+}
+
+function drawProf(S,P){
+  const {g,w,h}=setupCanvas($("prof")); const fg=css("--fg"),mu=css("--muted"),ln=css("--line"),ac=css("--accent"),wa=css("--warn");
+  g.clearRect(0,0,w,h); g.font="11px JetBrains Mono, monospace";
+  const {nx,ny,Lx,dx,dy}=S.G; const half=(w-24)/2;
+  // perfil en x (y=0) y perfil en y (x=0)
+  const px=[],py=[]; const i0=(nx-1)>>1;
+  const j0=Math.round((P.W/2)/dy);
+  for(let i=0;i<nx;i++)px.push([-Lx+i*dx,P_FACTOR*S.p[j0*nx+i]]);
+  for(let j=0;j<ny;j++)py.push([-P.W/2+j*dy,P_FACTOR*S.p[j*nx+i0]]);
+  const edges=[]; P.tows.forEach(t=>{[t[0],t[1]].forEach(e=>{if(e>-P.W/2&&e<P.W/2)edges.push(e)})});
+  let pm=0; S.p.forEach(v=>{if(v>pm)pm=v}); pm=P_FACTOR*pm*1.08||1;
+  const panel=(ox,data,xl,col,xmin,xmax,mark)=>{
+    const L=ox+44,T=10,pw=half-56,ph=h-T-36;
+    g.strokeStyle=ln; g.lineWidth=1; g.fillStyle=mu; g.textAlign="right";
+    ticks(0,pm,4).forEach(v=>{const Y=T+ph-(v/pm)*ph; g.beginPath(); g.moveTo(L,Y); g.lineTo(L+pw,Y); g.stroke(); g.fillText(v.toFixed(pm<1?2:1),L-5,Y+4)});
+    g.textAlign="center"; ticks(xmin,xmax,5).forEach(v=>g.fillText(v.toFixed(v%1?1:0),L+(v-xmin)/(xmax-xmin)*pw,T+ph+14));
+    g.fillText(xl,L+pw/2,h-4);
+    if(mark){g.setLineDash([4,3]); g.strokeStyle=wa; mark.forEach(m=>{const X=L+(m-xmin)/(xmax-xmin)*pw; g.beginPath(); g.moveTo(X,T); g.lineTo(X,T+ph); g.stroke()}); g.setLineDash([])}
+    g.strokeStyle=col; g.lineWidth=2; g.beginPath();
+    data.forEach(([x,v],k)=>{const X=L+(x-xmin)/(xmax-xmin)*pw, Y=T+ph-(v/pm)*ph; k?g.lineTo(X,Y):g.moveTo(X,Y)}); g.stroke();
+    g.save(); g.translate(ox+10,T+ph/2); g.rotate(-Math.PI/2); g.fillStyle=mu; g.fillText("p ["+P_UNIT+"]",0,0); g.restore();
+  };
+  panel(0,px,"x [mm], centro del tow (y = 0)",ac,-Lx,Lx);
+  panel(half+24,py,"y [mm] bajo el eje (x = 0) · izq. ← → dcha.",ac,-P.W/2,P.W/2,edges);
+}
+
+// ---------- UI ----------
+function fmt(v,d=2){return Number.isFinite(v)?v.toFixed(d):"—"}
+function run(){
+  const I=inputs();
+  const E=I.Eov>0?I.Eov:shoreToE(I.shore);
+  const Ap=Math.max(1,I.nC|0)*Math.PI/4*I.Dp**2;
+  const Fp=I.ps*0.1*Ap-I.Ff; const Fn=Math.max(Fp,0)*I.lev*Math.cos(I.th*Math.PI/180);
+  const P={...I,E,Gm:E/3,Fn,face:+I.face,nx:Math.max(21,I.nx|0)|1,ny:Math.max(21,I.ny|0)|1,
+    nL:Math.max(0,I.nL|0),gap:Math.max(0,I.gap||0)};
+  P.tows=towList(P);
+  if(!(Fn>0)||!(P.w>0)||!(P.W>=P.w)||!(P.t>0)||!(P.R>0)){$("status").textContent="Revisa los datos: la fuerza debe ser positiva y el rodillo al menos tan ancho como el tow.";return}
+  $("status").textContent="Calculando…";
+  setTimeout(()=>{
+    const t0=performance.now(); const S=solve(P); const dt=performance.now()-t0;
+    if(!S){$("status").textContent="Sin solución.";return}
+    const regime2=S.delta>P.ht;
+    const pmean=S.Atow>0?S.Ft/S.Atow:0;
+    // longitud de huella sobre el tow en y=0
+    const jc=Math.round((P.W/2)/S.G.dy); let a=0; for(let i=0;i<S.G.nx;i++)if(S.p[jc*S.G.nx+i]>0){a=Math.max(a,Math.abs(-S.G.Lx+i*S.G.dx))}
+    $("kpis").innerHTML=`
+      <div class="kpi main"><div class="l">p máx. en el tow</div><div class="v">${fmt(P_FACTOR*S.ptmax,2)} ${P_UNIT}</div></div>
+      <div class="kpi main"><div class="l">p media en el tow</div><div class="v">${fmt(P_FACTOR*pmean,2)} ${P_UNIT}</div></div>
+      <div class="kpi"><div class="l">Carga en el tow nuevo</div><div class="v">${fmt(100*S.Ft/S.F,1)} %</div></div>
+      ${P.case==="adj"?`<div class="kpi"><div class="l">Carga en depositados</div><div class="v">${fmt(100*S.Fl/S.F,1)} %</div></div>`:""}
+      <div class="kpi"><div class="l">Fuerza normal</div><div class="v">${fmt(Fn,1)} N</div></div>
+      <div class="kpi"><div class="l">Régimen</div><div class="v" style="font-size:.95rem">${regime2?'<span class="pill w">δ &gt; h<sub>t</sub>: goma toca utillaje</span>':'<span class="pill o">δ ≤ h<sub>t</sub>: solo tow</span>'}</div></div>`;
+    const rows=[
+      ["Área efectiva del pistón",fmt(Ap,1)+" mm²"],
+      ["Fuerza del pistón (neta)",fmt(Fp,1)+" N"],
+      ["Fuerza normal sobre el conjunto",fmt(Fn,1)+" N"],
+      ["E goma / G",fmt(E,2)+" / "+fmt(E/3,2)+" MPa"],
+      ["Indentación δ",fmt(S.delta,4)+" mm"],
+      ["δ / t (linealidad: ≪ 1)",fmt(S.delta/P.t,3)],
+      ["Semilongitud de huella a (y = 0)",fmt(a,2)+" mm"],
+      ["a / t",fmt(a/P.t,2)],
+      ["Fuerza sobre el tow nuevo",fmt(S.Ft,1)+" N"],
+      ["Fuerza sobre tows depositados",fmt(S.Fl,1)+" N"],
+      ["Fuerza sobre el utillaje",fmt(S.F-S.Ft-S.Fl,1)+" N"],
+      ["Excentricidad de la resultante y<sub>c</sub>",fmt(S.yc,2)+" mm"],
+      ["Centro de presión en el tow nuevo",fmt(S.ycT,2)+" mm"],
+      ["Momento sobre el eje del rodillo F·y<sub>c</sub>",fmt(S.F*S.yc/1000,3)+" N·m"],
+      ["Área de contacto en el tow",fmt(S.Atow,2)+" mm²"],
+      ["p media nominal F/(2a·w)",fmt(P_FACTOR*Fn/(2*a*P.w),2)+" "+P_UNIT],
+      ["Comprobación ∫p dA",fmt(S.F,1)+" N"],
+      ["Tiempo de cálculo",fmt(dt,0)+" ms"]];
+    $("tab").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("");
+    drawMap(S,P); drawProf(S,P);
+    $("status").textContent=(I.ps>7||I.ps<0.5)?"Aviso: el CXSM20 admite 0.5–7 bar.":S.delta/P.t>0.2?"Aviso: δ/t > 0.2, fuera del rango lineal de la goma. Tómalo como estimación.":"";
+    window._last=[S,P];
+  },20);
+}
+let tm; ids.forEach(k=>$(k).addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(run,350)}));
+window.addEventListener("resize",()=>{if(window._last){drawMap(...window._last);drawProf(...window._last)}});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(window._last){drawMap(...window._last);drawProf(...window._last)}});
+run();
+</script>
