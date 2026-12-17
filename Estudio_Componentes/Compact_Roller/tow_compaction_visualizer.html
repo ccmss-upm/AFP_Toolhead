@@ -40,6 +40,9 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 td{padding:4px 6px;border-bottom:1px solid var(--line)}
 td:last-child{text-align:right;font-family:var(--f-num)}
 canvas{width:100%;display:block}
+
+#map{height:320px}
+#prof{height:280px}
 .status{font-size:.8rem;color:var(--muted);min-height:1.2em}
 h2{font-size:.95rem;margin:0 0 8px}
 .note{font-size:.8rem;color:var(--muted);max-width:75ch;line-height:1.45}
@@ -199,8 +202,19 @@ function ramp(t){ // escala secuencial azul→amarillo
   t=Math.min(Math.max(t,0),1)*(st.length-1); const i=Math.min(Math.floor(t),st.length-2), f=t-i;
   return st[i].map((a,k)=>Math.round(a+(st[i+1][k]-a)*f));
 }
-function setupCanvas(cv){const dpr=window.devicePixelRatio||1; const w=cv.clientWidth, h=+cv.getAttribute("height");
-  cv.width=w*dpr; cv.height=h*dpr; cv.style.height=h+"px"; const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); return {g,w,h}}
+function setupCanvas(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = cv.clientWidth;
+    const h = cv.clientHeight;
+
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+
+    const g = cv.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    return {g, w, h};
+}
 function nice(v){const e=Math.pow(10,Math.floor(Math.log10(v))); const m=v/e; return (m<=1?1:m<=2?2:m<=5?5:10)*e}
 function ticks(a,b,n){const s=nice((b-a)/n); const out=[]; for(let v=Math.ceil(a/s)*s;v<=b+1e-9;v+=s)out.push(+v.toFixed(10)); return out}
 
